@@ -73,7 +73,7 @@ lab10_php_oop/
 
 Daftar Route
 
-URL Endpoint	File Modul Tujuan	Fungsi
+URL Endpoint:                          	    File Modul Tujuan	                           Fungsi
 /lab10_php_oop/artikel/index	          module/artikel/index.php	         Menampilkan seluruh data artikel
 /lab10_php_oop/artikel/tambah	          module/artikel/tambah.php	         Menampilkan form & menyimpan artikel baru
 /lab10_php_oop/artikel/ubah?id={id}	      module/artikel/ubah.php	         Menampilkan form & memperbarui data artikel
