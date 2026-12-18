@@ -1,83 +1,81 @@
 <?php
 class Database
 {
-    protected $conn;
+    private $conn;
 
     public function __construct()
     {
-        require __DIR__ . '/../config.php';
+        $configPath = __DIR__ . '/../config.php';
+        if (file_exists($configPath)) {
+            require $configPath;
+        } else {
+            throw new Exception('File config.php tidak ditemukan.');
+        }
+
         $this->conn = new mysqli(
-            $config["host"],
-            $config["username"],
-            $config["password"],
-            $config["db_name"]
+            $config['host'],
+            $config['username'],
+            $config['password'],
+            $config['db_name']
         );
 
         if ($this->conn->connect_error) {
-            error_log($this->conn->connect_error);
-            throw new RuntimeException("Koneksi database gagal.");
+            throw new Exception('Koneksi database gagal: ' . $this->conn->connect_error);
         }
-        $this->conn->set_charset("utf8mb4");
+
+        $this->conn->set_charset('utf8mb4');
     }
 
-    // --- Method Latihan 3 (Tabel Users) ---
-    public function getAllUsers()
-    {
-        $result = $this->conn->query("SELECT id, nama, email FROM users");
-        return $result->fetch_all(MYSQLI_ASSOC);
-    }
-
-    public function insertUser($nama, $email)
-    {
-        $stmt = $this->conn->prepare("INSERT INTO users (nama, email) VALUES (?, ?)");
-        $stmt->bind_param("ss", $nama, $email);
-        return $stmt->execute();
-    }
-
-    public function deleteUser($id)
-    {
-        $stmt = $this->conn->prepare("DELETE FROM users WHERE id = ?");
-        $stmt->bind_param("i", $id);
-        return $stmt->execute();
-    }
-
-    // --- Method Tugas Integrasi (Tabel Artikel) ---
+    // --- Method Praktikum 10 (CRUD Artikel & Users) ---
     public function getAllArtikel()
     {
         $result = $this->conn->query("SELECT * FROM artikel ORDER BY id DESC");
-        return $result->fetch_all(MYSQLI_ASSOC);
+        $data = [];
+        if ($result) {
+            while ($row = $result->fetch_assoc()) {
+                $data[] = $row;
+            }
+        }
+        return $data;
     }
 
     public function getArtikelById($id)
     {
-        $stmt = $this->conn->prepare("SELECT * FROM artikel WHERE id = ?");
+        $stmt = $this->conn->prepare("SELECT * FROM artikel WHERE id = ? LIMIT 1");
         $stmt->bind_param("i", $id);
         $stmt->execute();
-        return $stmt->get_result()->fetch_assoc();
+        $result = $stmt->get_result();
+        return $result->fetch_assoc() ?: null;
     }
 
     public function insertArtikel($judul, $isi)
     {
-        $stmt = $this->conn->prepare("INSERT INTO artikel (judul, isi) VALUES (?, ?)");
-        $stmt->bind_param("ss", $judul, $isi);
-        return $stmt->execute();
+        return $this->insertArticle($judul, $isi);
     }
 
     public function updateArtikel($id, $judul, $isi)
     {
-        $stmt = $this->conn->prepare("UPDATE artikel SET judul = ?, isi = ? WHERE id = ?");
-        $stmt->bind_param("ssi", $judul, $isi, $id);
-        return $stmt->execute();
+        return $this->updateArticle($id, $judul, $isi);
     }
 
     public function deleteArtikel($id)
     {
-        $stmt = $this->conn->prepare("DELETE FROM artikel WHERE id = ?");
-        $stmt->bind_param("i", $id);
-        return $stmt->execute();
+        return $this->deleteArticle($id);
     }
 
-public function close()
+    public function getAllUsers()
+    {
+        $result = $this->conn->query("SELECT id, nama, email, role FROM users ORDER BY id ASC");
+        $data = [];
+        if ($result) {
+            while ($row = $result->fetch_assoc()) {
+                $data[] = $row;
+            }
+        }
+        return $data;
+    }
+
+    public function close()
     {
         $this->conn->close();
     }
@@ -102,6 +100,46 @@ public function close()
         );
         $stmt->bind_param("ssss", $nama, $email, $passwordHash, $role);
         return $stmt->execute();
+    }
+
+    // --- Method Praktikum 12 (REST API Artikel) ---
+    public function getAllArticles()
+    {
+        $sql = "SELECT id, judul, isi, tanggal FROM artikel ORDER BY id DESC";
+        $result = $this->conn->query($sql);
+        $data = [];
+        if ($result) {
+            while ($row = $result->fetch_assoc()) {
+                $data[] = $row;
+            }
+        }
+        return $data;
+    }
+
+    public function insertArticle($judul, $isi)
+    {
+        $stmt = $this->conn->prepare("INSERT INTO artikel (judul, isi) VALUES (?, ?)");
+        $stmt->bind_param("ss", $judul, $isi);
+        if ($stmt->execute()) {
+            return $stmt->insert_id;
+        }
+        return false;
+    }
+
+    public function updateArticle($id, $judul, $isi)
+    {
+        $stmt = $this->conn->prepare("UPDATE artikel SET judul = ?, isi = ? WHERE id = ?");
+        $stmt->bind_param("ssi", $judul, $isi, $id);
+        $stmt->execute();
+        return $stmt->affected_rows;
+    }
+
+    public function deleteArticle($id)
+    {
+        $stmt = $this->conn->prepare("DELETE FROM artikel WHERE id = ?");
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        return $stmt->affected_rows;
     }
 }
 ?>

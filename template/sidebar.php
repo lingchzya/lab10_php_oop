@@ -1,4 +1,5 @@
 <nav>
+    <a href="/lab10_php_oop/artikel/api-demo">Demo API (AJAX)</a>
     <a href="/lab10_php_oop/artikel/index">Daftar Artikel</a>
     <?php if (Auth::check()): ?>
         <a href="/lab10_php_oop/dashboard/index">Dashboard</a>
