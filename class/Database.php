@@ -141,5 +141,34 @@ class Database
         $stmt->execute();
         return $stmt->affected_rows;
     }
+    // --- Method Praktikum 13 (Pagination & Pencarian AJAX) ---
+    public function countArtikelByKeyword($keyword = '')
+    {
+        $like = '%' . $keyword . '%';
+        $stmt = $this->conn->prepare("SELECT COUNT(*) AS total FROM artikel WHERE judul LIKE ?");
+        $stmt->bind_param("s", $like);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $total = (int) ($result->fetch_assoc()['total'] ?? 0);
+        $stmt->close();
+        return $total;
+    }
+
+    public function getArtikelPaginated($keyword = '', $limit = 10, $offset = 0)
+    {
+        $like = '%' . $keyword . '%';
+        $stmt = $this->conn->prepare(
+            "SELECT id, judul, isi, tanggal FROM artikel WHERE judul LIKE ? ORDER BY id DESC LIMIT ? OFFSET ?"
+        );
+        $stmt->bind_param("sii", $like, $limit, $offset);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $items = [];
+        while ($row = $result->fetch_assoc()) {
+            $items[] = $row;
+        }
+        $stmt->close();
+        return $items;
+    }
 }
 ?>
